@@ -11,55 +11,61 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ven
 
 import makefun_bot  # noqa: E402  (after the sys.path line: -P leaves the script directory off sys.path)
 
-LAMPORTS = makefun_bot.LAMPORTS_PER_SOL
-BPS = makefun_bot.BPS
+# ---------------------------------------------------------------------------
+# CONFIG: every tunable of the strategy in one place.
+# ---------------------------------------------------------------------------
 
-# --- sizing ---
-FIRST_BUY = 100_000_000          # 0.10 SOL
-PYRAMID_ADD = 60_000_000         # 0.06 SOL
-PROBE_SIZE = 20_000_000          # 0.02 SOL
-BUY_SLIP_BPS = 300
-SELL_SLIP_BPS = 500
-PER_MINT_MAX = 300_000_000       # 0.30 SOL per mint
-TOTAL_EXPOSURE_MAX = 2_000_000_000  # 2.0 SOL across positions
+# Protocol units
+LAMPORTS = makefun_bot.LAMPORTS_PER_SOL   # lamports per SOL
+BPS = makefun_bot.BPS                     # basis points per unit
 
-# --- entry thresholds ---
-MIN_REAL_QUOTE = 5 * LAMPORTS    # real_quote_reserves >= 5 SOL
-MIN_TRADES = 24
-MIN_AGE_SLOTS = 120
-WINDOW = 120                     # recent trade window (slots)
-MIN_RECENT_BUYERS = 6
-RECENT_BUY_RATIO = 2             # recent buy lamports >= 2x recent sell lamports
-NEAR_HIGH_NUM = 92               # price >= 92% of window high (within 8%)
-INFLOW_VS_RESERVES = 10          # recent net inflow >= 10% of real reserves
+# Order sizing (lamports) and slippage (bps)
+FIRST_BUY = 100_000_000              # 0.10 SOL opening stake
+PYRAMID_ADD = 60_000_000             # 0.06 SOL add-on into strength
+PROBE_SIZE = 20_000_000              # 0.02 SOL breadth probe
+BUY_SLIP_BPS = 300                   # buy slippage tolerance
+SELL_SLIP_BPS = 500                  # sell slippage tolerance
+PER_MINT_MAX = 300_000_000           # 0.30 SOL cap per mint
+TOTAL_EXPOSURE_MAX = 2_000_000_000   # 2.0 SOL cap across all positions
 
-# --- pyramiding ---
-PYRAMID_GAIN_NUM, PYRAMID_GAIN_DEN = 105, 100   # price >= 5% above last buy
-PYRAMID_VALUE_NUM, PYRAMID_VALUE_DEN = 102, 100  # value >= 102% of cost
+# Entry confirmation on mature liquid curves
+MIN_REAL_QUOTE = 5 * LAMPORTS        # real_quote_reserves floor (5 SOL)
+MIN_TRADES = 24                      # lifetime trades floor
+MIN_AGE_SLOTS = 120                  # slots since first trade
+WINDOW = 120                         # recent-trade window (slots)
+MIN_RECENT_BUYERS = 6                # distinct buyers in window
+RECENT_BUY_RATIO = 2                 # window buy lamports >= 2x sell lamports
+NEAR_HIGH_NUM = 92                   # price >= 92% of window high
+INFLOW_VS_RESERVES = 10              # net inflow >= 10% of real reserves
+REJECT_WHALE_FRAC = 60               # reject if one buyer > 60% of window buys
 
-# --- exits ---
-STOP_PCT = 10                    # exit if price <= 90% of avg cost
-TRAIL_ARM_PCT = 10               # arm trailing after +10% from cost
-TRAIL_RETREAT_PCT = 10           # exit after 10% retreat from peak
-TAKE_PROFIT_PCT = 45             # exit at +45%
-TIME_EXIT_SLOTS = 750
-COLLAPSE_SELL_MULT = 3           # recent sell > 3x buy and below cost
+# Pyramiding gates
+PYRAMID_GAIN_NUM, PYRAMID_GAIN_DEN = 105, 100     # price >= +5% over last buy
+PYRAMID_VALUE_NUM, PYRAMID_VALUE_DEN = 102, 100   # value >= 102% of cost
 
-# --- breadth probes ---
-PROBE_TARGET_MINTS = 26
-PROBE_GAP_SLOTS = 1200
-PROBE_HOLD_SLOTS = 60
-PROBE_MOVE_PCT = 4
+# Exits (all whole-position)
+STOP_PCT = 10                        # hard stop at -10% vs average cost
+TRAIL_ARM_PCT = 10                   # arm trailing after +10%
+TRAIL_RETREAT_PCT = 10               # exit after 10% retreat from peak
+TAKE_PROFIT_PCT = 45                 # take profit at +45%
+TIME_EXIT_SLOTS = 750                # time stop in slots
+COLLAPSE_SELL_MULT = 3               # exit if sells > 3x buys and below cost
 
-# --- end of window ---
-NO_NEW_BUY_AFTER = 45_000
-FLATTEN_AFTER = 51_000
+# Breadth probes (guardrail participation)
+PROBE_TARGET_MINTS = 26              # distinct mints target
+PROBE_GAP_SLOTS = 1200               # slots between probe batches
+PROBE_HOLD_SLOTS = 60                # probe hold limit
+PROBE_MOVE_PCT = 4                   # probe +/-4% exit band
 
-# --- equity brake ---
-BRAKE_SOFT_PCT = 15
-BRAKE_HARD_PCT = 6
+# End of the 6h window (slots since first batch)
+NO_NEW_BUY_AFTER = 45_000            # stop opening new positions
+FLATTEN_AFTER = 51_000               # sell everything left
 
-GUARD_MIN_RT = 10_000_000        # 0.01 SOL per round trip
+# Equity drawdown brake
+BRAKE_SOFT_PCT = 15                  # -15% from peak equity pauses main buys
+BRAKE_HARD_PCT = 6                   # armed brake tightens stop to -6%
+
+GUARD_MIN_RT = 10_000_000            # 0.01 SOL minimum round-trip PnL
 
 
 def price_of(curve):
